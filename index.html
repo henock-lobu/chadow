@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Shops — Système de Commission</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        /* ── RESET & BASE ── */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+            padding: 16px;
+            min-height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:flex-start;
+        }
+        .container {
+            background: white;
+            padding: 20px 22px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            max-width: 1000px;
+            width: 100%;
+        }
+        h1 { font-size: 20px; text-align:center; margin-bottom:4px; color:#1a1a1a; }
+        .sub { text-align:center; color:#777; font-size:13px; margin-bottom:18px; }
+
+        /* ── FORMULAIRE ── */
+        .form-grid {
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        @media(max-width:580px){ .form-grid { grid-template-columns:1fr; } }
+        .form-grid .full { grid-column:1/-1; }
+
+        label {
+            display:block;
+            font-weight:600;
+            font-size:12px;
+            color:#444;
+            margin-bottom:3px;
+            text-transform:uppercase;
+            letter-spacing:0.3px;
+        }
+        select, input {
+            width:100%;
+            padding: 8px 10px;
+            border: 1.5px solid #ddd;
+            border-radius: 6px;
+            font-size:14px;
+            background:#fafafa;
+            transition:0.2s;
+        }
+        select:focus, input:focus {
+            border-color:#1a6fa8;
+            outline:none;
+            background:#fff;
+        }
+        select:disabled { opacity:0.6; cursor:not-allowed; }
+
+        #customLibelleContainer { display:none; margin-top:6px; }
+
+        .btn-primary {
+            width:100%;
+            padding: 12px;
+            border:none;
+            border-radius:6px;
+            font-weight:700;
+            font-size:15px;
+            cursor:pointer;
+            transition:0.2s;
+            margin-top:4px;
+        }
+        .btn-add { background:#1a2a3a; color:#fff; }
+        .btn-add:hover { background:#2c4460; transform:translateY(-1px); }
+        .btn-pdf { background:#b91c3a; color:#fff; margin-top:8px; }
+        .btn-pdf:hover { background:#9b1731; transform:translateY(-1px); }
+
+        /* ── TABLEAU APERÇU ── */
+        .table-wrap {
+            overflow-x:auto;
+            margin-top:16px;
+            border: 1px solid #ddd;
+            border-radius:6px;
+        }
+        table {
+            width:100%;
+            border-collapse:collapse;
+            font-size:13px;
+            min-width:680px;
+        }
+        thead { background:#2c3e50; color:#fff; }
+        th {
+            padding:8px 10px;
+            text-align:left;
+            font-size:12px;
+            text-transform:uppercase;
+            letter-spacing:0.3px;
+        }
+        td {
+            padding:7px 10px;
+            border-bottom:1px solid #eee;
+        }
+        .empty { text-align:center; color:#aaa; padding:24px; }
+        .montant { text-align:right; font-weight:600; }
+        .btn-del {
+            padding:2px 8px;
+            border:1px solid #ccc;
+            border-radius:4px;
+            background:#f8f8f8;
+            cursor:pointer;
+            font-size:12px;
+        }
+        .btn-del:hover { background:#fcc; border-color:#c00; }
+
+        /* ── BADGE COUNT ── */
+        .badge-count {
+            display:inline-block;
+            background:#e8ecf0;
+            padding:2px 12px;
+            border-radius:14px;
+            font-size:13px;
+            font-weight:600;
+            color:#2c3e50;
+        }
+        .flex-between {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-top:16px;
+        }
+        /* ── RESPONSIVE MOBILE ── */
+@media(max-width: 768px) {
+    /* Conteneur principal */
+    .container {
+        padding: 12px 10px 16px;
+    }
+    
+    h1 {
+        font-size: 17px;
+    }
+    
+    .sub {
+        font-size: 12px;
+        margin-bottom: 12px;
+    }
+    
+    /* Formulaire */
+    .form-grid {
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    
+    label {
+        font-size: 11px;
+        margin-bottom: 2px;
+    }
+    
+    select, input {
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+    
+    .btn-primary {
+        padding: 10px;
+        font-size: 14px;
+    }
+    
+    /* Tableau */
+    .table-wrap {
+        margin-top: 10px;
+    }
+    
+    table {
+        font-size: 11px;
+        min-width: 550px;
+    }
+    
+    th {
+        padding: 5px 6px;
+        font-size: 10px;
+    }
+    
+    td {
+        padding: 4px 6px;
+    }
+    
+    .badge-count {
+        font-size: 11px;
+        padding: 1px 8px;
+    }
+    
+    .flex-between {
+        margin-top: 10px;
+    }
+    
+    .flex-between strong {
+        font-size: 13px;
+    }
+}
+
+@media(max-width: 480px) {
+    /* Très petits écrans */
+    .container {
+        padding: 8px 6px 12px;
+    }
+    
+    table {
+        font-size: 10px;
+        min-width: 450px;
+    }
+    
+    th {
+        padding: 3px 4px;
+        font-size: 9px;
+    }
+    
+    td {
+        padding: 3px 4px;
+    }
+    
+    .btn-del {
+        padding: 1px 5px;
+        font-size: 10px;
+    }
+    
+    select, input {
+        padding: 5px 6px;
+        font-size: 12px;
+    }
+    
+    .btn-primary {
+        padding: 8px;
+        font-size: 13px;
+    }
+    
+    /* Ajustement des colonnes */
+    th:nth-child(1) { width: 30px !important; } /* N° */
+    th:nth-child(4) { width: 55px !important; } /* MONT */
+    th:nth-child(5) { width: 40px !important; } /* ENT */
+    th:nth-child(6) { width: 40px !important; } /* MAN */
+    th:nth-child(7) { width: 40px !important; } /* SUP */
+    th:nth-child(8) { width: 40px !important; } /* ASS */
+    th:nth-child(9) { width: 30px !important; } /* Bouton */
+}
+
+/* ── AMÉLIORATION DU DÉFILEMENT SUR MOBILE ── */
+.table-wrap::-webkit-scrollbar {
+    height: 4px;
+}
+.table-wrap::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 4px;
+}
+.table-wrap::-webkit-scrollbar-track {
+    background: #f0f0f0;
+}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📋 GESTION DES SERVICES</h1>
+    <div class="sub">Ajoutez des services puis générez le PDF</div>
+
+    <!-- Formulaire -->
+    <div class="form-grid">
+        <div>
+            <label>👤 Type</label>
+            <select id="fType">
+                <option value="">— Choisir —</option>
+                <option value="agent">Agent</option>
+                <option value="superviseur">Superviseur</option>
+                <option value="assistant">Assistant</option>
+            </select>
+        </div>
+        <div>
+            <label>🧑 Nom</label>
+            <select id="fNom" disabled>
+                <option value="">— Sélectionnez d'abord le type —</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <div class="full">
+            <label>📋 Libellé</label>
+            <select id="fLibelle" onchange="toggleCustomLibelle()">
+                <option value="">— Choisir —</option>
+                <option>Office Cloud</option>
+                <option>iCloud</option>
+                <option>Déblocage téléphone</option>
+                <option>Flash</option>
+                <option>Recharge</option>
+                <option>Activation</option>
+                <option>Création compte</option>
+                <option>Maintenance</option>
+                <option>Sauvegarde</option>
+                <option>Autre</option>
+            </select>
+            <div id="customLibelleContainer">
+                <input type="text" id="customLibelleInput" placeholder="Tapez votre propre libellé...">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <div>
+            <label>💰 Montant (FC)</label>
+            <input type="number" id="fMontant" placeholder="Ex: 500" min="1" step="1">
+        </div>
+        <div>
+            <label>🏪 Shop</label>
+            <select id="fShop">
+                <option value="Shop 1">Shop 1</option>
+                <option value="Shop 2">Shop 2</option>
+                <option value="Shop 3">Shop 3</option>
+                <option value="Shop 4">Shop 4</option>
+                <option value="Shop 5">Shop 5</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="btn-primary btn-add" onclick="ajouterOperation()">➕ Ajouter le service</button>
+    <button class="btn-primary btn-pdf" onclick="genererPDF()">📄 Générer le PDF (Paysage)</button>
+
+    <!-- Tableau des opérations -->
+    <div class="flex-between">
+        <strong>📋 Opérations enregistrées</strong>
+        <span class="badge-count" id="badgeCount">0</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:45px;">N°</th>
+                    <th>NOM</th>
+                    <th>LIBELLE</th>
+                    <th style="width:75px;">MONT</th>
+                    <th style="width:55px;">ENT</th>
+                    <th style="width:55px;">MAN</th>
+                    <th style="width:55px;">SUP</th>
+                    <th style="width:55px;">ASS</th>
+                    <th style="width:45px;"></th>
+                </tr>
+            </thead>
+            <tbody id="tblBody">
+                <tr><td colspan="9" class="empty">Aucune opération</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   CONFIGURATION
+═══════════════════════════════════════════════════════ */
+const SUPERVISEURS = ['SERGE MBALA','DEBORAH','KEVINE','ARMEL'];
+const ASSISTANTS   = ['GRACE','KRISTY'];
+
+const AGENTS_PAR_SHOP = {
+    'Shop 1': ['DIVIN MAMBINI','FELLY KAYEMBE','KEVIN NZAU','JONATHAN MILAMBO','GRADEO','DOMINIQUE'],
+    'Shop 2': ['ELIOT','AZER SHIDI','JOLIE KISUNGANI','KETHIA BARUTI'],
+    'Shop 3': ['DIVINE ZAKWISA','CHRIS','FELICITE MBOMBE','MOLOKENE JENOVIC'],
+    'Shop 4': ['MARTIN LUSEBA','GERARD','STEPHIE KITAMA','CHRISTIAN MUKENDI'],
+    'Shop 5': ['ALAIN','BLESSING','JAMES','BERVIENNE','JOSUE MIBU','DERICK','SANTIS','FRANCOIS','JOSUE NZEMBELE','SIMPLICE SESSOA','NAOMIE']
+};
+
+// Responsable par shop (pour la répartition)
+const RESPONSABLE_SHOP = {
+    'Shop 1': 'assistant',
+    'Shop 2': 'assistant',
+    'Shop 3': 'superviseur',
+    'Shop 4': 'superviseur',
+    'Shop 5': 'superviseur'
+};
+
+/* ═══════════════════════════════════════════════════════
+   STOCKAGE LOCAL
+═══════════════════════════════════════════════════════ */
+function loadOps() {
+    try { const d = JSON.parse(localStorage.getItem('ops_simple_v2')); return Array.isArray(d) ? d : []; }
+    catch(e){ return []; }
+}
+function saveOps(ops) { localStorage.setItem('ops_simple_v2', JSON.stringify(ops)); }
+
+let operations = loadOps();
+let idCounter = Date.now();
+function uid() { return 'op_' + (idCounter++); }
+
+/* ═══════════════════════════════════════════════════════
+   RÉPARTITION (calcul des parts à recevoir)
+═══════════════════════════════════════════════════════ */
+function calculerRepartition(typeUtilisateur, montant, shop) {
+    const m = Number(montant);
+    const respType = RESPONSABLE_SHOP[shop] || 'superviseur';
+    let r = { ent:0, man:0, sup:0, ass:0, agent:0 };
+
+    // Parts fixes
+    r.ent = m * 0.50;
+    r.man = m * 0.10;
+
+    if (typeUtilisateur === 'agent') {
+        // Agent reçoit 25%
+        r.agent = m * 0.25;
+        // Responsable reçoit 15%
+        if (respType === 'assistant') {
+            r.ass = m * 0.15;
+            r.sup = 0;
+        } else {
+            r.sup = m * 0.15;
+            r.ass = 0;
+        }
+    } else {
+        // Superviseur ou Assistant reçoit 40%
+        if (typeUtilisateur === 'superviseur') {
+            r.sup = m * 0.40;
+            r.ass = 0;
+        } else {
+            r.ass = m * 0.40;
+            r.sup = 0;
+        }
+        r.agent = 0;
+    }
+    return r;
+}
+
+/* ═══════════════════════════════════════════════════════
+   MISE À JOUR DE LA LISTE DES NOMS (filtrage par shop)
+═══════════════════════════════════════════════════════ */
+function updateNomList() {
+    const type = document.getElementById('fType').value;
+    const shop = document.getElementById('fShop').value;
+    const sel = document.getElementById('fNom');
+    sel.innerHTML = '<option value="">— Choisir —</option>';
+    sel.disabled = true;
+    if (!type) return;
+    sel.disabled = false;
+    let noms = [];
+    if (type === 'agent') {
+        noms = AGENTS_PAR_SHOP[shop] || [];
+    } else if (type === 'superviseur') {
+        noms = [...SUPERVISEURS];
+    } else if (type === 'assistant') {
+        noms = [...ASSISTANTS];
+    }
+    noms.sort((a,b) => a.localeCompare(b, 'fr'));
+    noms.forEach(n => {
+        const o = document.createElement('option');
+        o.value = n;
+        o.textContent = n;
+        sel.appendChild(o);
+    });
+}
+
+/* ═══════════════════════════════════════════════════════
+   TOGGLE LIBELLÉ PERSONNALISÉ
+═══════════════════════════════════════════════════════ */
+function toggleCustomLibelle() {
+    const sel = document.getElementById('fLibelle');
+    const container = document.getElementById('customLibelleContainer');
+    container.style.display = (sel.value === 'Autre') ? 'block' : 'none';
+    if (sel.value !== 'Autre') {
+        document.getElementById('customLibelleInput').value = '';
+    }
+}
+
+/* ═══════════════════════════════════════════════════════
+   AJOUTER UNE OPÉRATION
+═══════════════════════════════════════════════════════ */
+function ajouterOperation() {
+    const type = document.getElementById('fType').value;
+    const nom = document.getElementById('fNom').value;
+    let libelle = document.getElementById('fLibelle').value;
+    const montant = Number(document.getElementById('fMontant').value);
+    const shop = document.getElementById('fShop').value;
+
+    if (!type) { alert('Choisissez un type.'); return; }
+    if (!nom) { alert('Choisissez un nom.'); return; }
+    if (!libelle) { alert('Choisissez un libellé.'); return; }
+    if (libelle === 'Autre') {
+        const custom = document.getElementById('customLibelleInput').value.trim();
+        if (!custom) { alert('Entrez un libellé personnalisé.'); return; }
+        libelle = custom;
+    }
+    if (!montant || montant <= 0) { alert('Montant invalide.'); return; }
+
+    const op = { id: uid(), type, nom, libelle, montant, shop };
+    operations.push(op);
+    saveOps(operations);
+    refreshTable();
+    resetForm();
+    document.getElementById('badgeCount').textContent = operations.length;
+}
+
+/* ═══════════════════════════════════════════════════════
+   SUPPRIMER
+═══════════════════════════════════════════════════════ */
+function deleteOp(id) {
+    if (!confirm('Supprimer cette opération ?')) return;
+    operations = operations.filter(o => o.id !== id);
+    saveOps(operations);
+    refreshTable();
+    document.getElementById('badgeCount').textContent = operations.length;
+}
+
+/* ═══════════════════════════════════════════════════════
+   RAFRAÎCHIR LE TABLEAU
+═══════════════════════════════════════════════════════ */
+function refreshTable() {
+    const tb = document.getElementById('tblBody');
+    if (operations.length === 0) {
+        tb.innerHTML = '<tr><td colspan="9" class="empty">Aucune opération</td></tr>';
+        return;
+    }
+    const sorted = [...operations].reverse();
+    let html = '';
+    sorted.forEach((op, index) => {
+        const rep = calculerRepartition(op.type, op.montant, op.shop);
+        const num = operations.length - index;
+        html += `
+            <tr>
+                <td style="text-align:center;">${num}</td>
+                <td>${esc(op.nom)}</td>
+                <td>${esc(op.libelle)}</td>
+                <td class="montant">${formatMontant(op.montant)}</td>
+                <td class="montant">${formatMontant(rep.ent)}</td>
+                <td class="montant">${formatMontant(rep.man)}</td>
+                <td class="montant">${formatMontant(rep.sup)}</td>
+                <td class="montant">${formatMontant(rep.ass)}</td>
+                <td><button class="btn-del" onclick="deleteOp('${op.id}')">✕</button></td>
+            </tr>`;
+    });
+    tb.innerHTML = html;
+}
+
+function esc(s) { const e = document.createElement('div'); e.textContent = s; return e.innerHTML; }
+function formatMontant(v) { return Number(v).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FC'; }
+
+/* ═══════════════════════════════════════════════════════
+   RÉINITIALISER LE FORMULAIRE
+═══════════════════════════════════════════════════════ */
+function resetForm() {
+    document.getElementById('fType').value = '';
+    document.getElementById('fNom').innerHTML = '<option value="">— Sélectionnez d\'abord le type —</option>';
+    document.getElementById('fNom').disabled = true;
+    document.getElementById('fLibelle').value = '';
+    document.getElementById('customLibelleContainer').style.display = 'none';
+    document.getElementById('customLibelleInput').value = '';
+    document.getElementById('fMontant').value = '';
+}
+
+/* ═══════════════════════════════════════════════════════
+   GÉNÉRATION PDF (PAYSAGE - SIMPLIFIÉ - STABLE)
+═══════════════════════════════════════════════════════ */
+window.genererPDF = function() {
+    if (operations.length === 0) { alert('Aucune opération à exporter.'); return; }
+    if (typeof window.jspdf === 'undefined') { alert('jsPDF non disponible.'); return; }
+
+    try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const pw = doc.internal.pageSize.getWidth();  // 297 mm
+        const ph = doc.internal.pageSize.getHeight(); // 210 mm
+
+        // ── EN-TÊTE (sans background color, juste texte noir) ──
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('RAPPORT DES SERVICES', pw/2, 14, { align: 'center' });
+
+        // ── TABLEAU PRINCIPAL (dimensionné pour tout afficher) ──
+        const headers = ['N°', 'NOM', 'LIBELLE', 'MONT', 'ENT', 'MAN', 'SUP', 'ASS'];
+        const sorted = [...operations].reverse();
+        const body = [];
+        sorted.forEach((op, index) => {
+            const rep = calculerRepartition(op.type, op.montant, op.shop);
+            const num = operations.length - index;
+            body.push([
+                num.toString(),
+                op.nom,
+                op.libelle,
+                formatMontant(op.montant),
+                formatMontant(rep.ent),
+                formatMontant(rep.man),
+                formatMontant(rep.sup),
+                formatMontant(rep.ass)
+            ]);
+        });
+
+        // ── TOTAL GÉNÉRAL ──
+        let tg = 0;
+        operations.forEach(op => tg += op.montant);
+        body.push([
+            '', 'TOTAL GÉNÉRAL', '',
+            formatMontant(tg), '', '', '', ''
+        ]);
+
+        // ── GÉNÉRATION DU TABLEAU (colonnes réduites) ──
+        doc.autoTable({
+            startY: 20,
+            head: [headers],
+            body: body,
+            theme: 'grid',
+            headStyles: {
+                fillColor: [30, 30, 30],
+                textColor: [255, 255, 255],
+                fontSize: 8,
+                fontStyle: 'bold',
+                halign: 'center'
+            },
+            bodyStyles: {
+                fontSize: 7.5,
+                textColor: [0, 0, 0],
+                valign: 'middle'
+            },
+            columnStyles: {
+                0: { cellWidth: 15, halign: 'center' },
+                1: { cellWidth: 38, halign: 'left' },
+                2: { cellWidth: 55, halign: 'left' },
+                3: { cellWidth: 32, halign: 'right' },
+                4: { cellWidth: 28, halign: 'right' },
+                5: { cellWidth: 28, halign: 'right' },
+                6: { cellWidth: 28, halign: 'right' },
+                7: { cellWidth: 28, halign: 'right' }
+            },
+            styles: {
+                lineColor: [0, 0, 0],
+                lineWidth: 0.2,
+                cellPadding: 1.8
+            },
+            margin: { left: 10, right: 10 },
+            didParseCell: function(data) {
+                if (data.row.index === body.length - 1 && data.column.index === 0) {
+                    data.cell.styles.fontStyle = 'bold';
+                }
+            }
+        });
+
+        let y = doc.lastAutoTable.finalY + 10;
+
+        // ── CONCLUSION SIMPLIFIÉE ──
+        if (y > ph - 40) { doc.addPage(); y = 18; }
+        
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 0, 0);
+        doc.text('CONCLUSION - RÉPARTITION DES FONDS', 12, y);
+        y += 8;
+
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+
+        // Calcul des totaux
+        let totalEnt = 0, totalMan = 0, totalSup = 0, totalAss = 0, totalAgent = 0;
+        operations.forEach(op => {
+            const r = calculerRepartition(op.type, op.montant, op.shop);
+            totalEnt += r.ent;
+            totalMan += r.man;
+            totalSup += r.sup;
+            totalAss += r.ass;
+            totalAgent += r.agent;
+        });
+
+        // Afficher Entreprise (sans pourcentage)
+        doc.text(`Entreprise : ${formatMontant(totalEnt)}`, 12, y);
+        y += 6;
+
+        // Afficher Manager (sans pourcentage)
+        doc.text(`Manager : ${formatMontant(totalMan)}`, 12, y);
+        y += 6;
+
+        // Afficher Superviseur
+        if (totalSup > 0) {
+            doc.text(`Superviseur : ${formatMontant(totalSup)}`, 12, y);
+            y += 6;
+        }
+
+        // Afficher Assistant
+        if (totalAss > 0) {
+            doc.text(`Assistant : ${formatMontant(totalAss)}`, 12, y);
+            y += 6;
+        }
+
+        // Afficher Agents (total)
+        if (totalAgent > 0) {
+            doc.text(`Agents : ${formatMontant(totalAgent)}`, 12, y);
+            y += 6;
+        }
+
+        y += 4;
+
+        // ── PARTS INDIVIDUELLES ──
+        const parts = {};
+        operations.forEach(op => {
+            const rep = calculerRepartition(op.type, op.montant, op.shop);
+            if (!parts[op.nom]) {
+                parts[op.nom] = { agent:0, sup:0, ass:0, type: op.type };
+            }
+            parts[op.nom].agent += rep.agent;
+            parts[op.nom].sup += rep.sup;
+            parts[op.nom].ass += rep.ass;
+        });
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('— Parts individuelles —', 12, y);
+        y += 6;
+        doc.setFont('helvetica', 'normal');
+
+        for (const [nom, p] of Object.entries(parts)) {
+            const totalPers = p.agent + p.sup + p.ass;
+            if (totalPers > 0) {
+                let label = 'Agent';
+                if (p.type === 'superviseur') label = 'Superviseur';
+                else if (p.type === 'assistant') label = 'Assistant';
+                doc.text(`${label} ${nom} : ${formatMontant(totalPers)}`, 12, y);
+                y += 5.5;
+                if (y > ph - 20) { doc.addPage(); y = 18; }
+            }
+        }
+
+        // ── PIED DE PAGE ──
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+            doc.setPage(i);
+            doc.setFontSize(6);
+            doc.setTextColor(150, 150, 150);
+            doc.setFont('helvetica', 'italic');
+            const dateStr = new Date().toLocaleDateString('fr-FR');
+            doc.text(`Généré le ${dateStr} — Page ${i}/${totalPages}`, pw/2, ph-5, { align: 'center' });
+        }
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        doc.save(`Rapport_Services_${dateStr}.pdf`);
+        alert('✅ PDF généré avec succès !');
+
+    } catch (err) {
+        console.error(err);
+        alert('Erreur : ' + err.message);
+    }
+};
+
+/* ═══════════════════════════════════════════════════════
+   ÉVÉNEMENTS
+═══════════════════════════════════════════════════════ */
+document.getElementById('fType').addEventListener('change', updateNomList);
+document.getElementById('fShop').addEventListener('change', updateNomList);
+
+/* ═══════════════════════════════════════════════════════
+   INITIALISATION
+═══════════════════════════════════════════════════════ */
+function init() {
+    refreshTable();
+    document.getElementById('badgeCount').textContent = operations.length;
+}
+init();
+</script>
+
+</body>
+</html>
